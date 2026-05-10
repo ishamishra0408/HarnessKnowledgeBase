@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>Knowledge Base</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ── Left sidebar ── -->
+    <aside id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">Documents</span>
+        <div class="sidebar-actions">
+          <button id="btn-import"  title="Import documents">+ Import</button>
+          <button id="btn-refresh" title="Refresh list">⟳</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        <input id="filter-input" type="text"
+               placeholder="Filter documents…"
+               autocomplete="off" spellcheck="false" />
+        <button id="btn-filter-clear" class="btn-filter-clear hidden" title="Clear filter">×</button>
+      </div>
+      <div id="filter-count" class="filter-count hidden"></div>
+      <ul id="doc-list"></ul>
+      <div id="data-dir-hint" class="dir-hint"></div>
+    </aside>
+
+    <div id="resizer"></div>
+
+    <!-- ── Right area ── -->
+    <div id="right-col">
+
+      <!-- Doc viewer -->
+      <main id="content">
+        <div id="doc-placeholder" class="placeholder">
+          Select a document, or click <strong>+ Import</strong> to add files.
+        </div>
+
+        <div id="doc-detail" class="hidden">
+          <!-- Detail header (kb-002 + kb-006 + kb-007) -->
+          <div class="detail-header">
+            <div class="detail-top">
+              <span id="detail-title" class="detail-title"></span>
+              <div class="detail-header-actions">
+                <span id="detail-index-badge" class="index-badge"></span>
+                <button id="btn-index" class="btn-index" title="Chunk and index this document">Index</button>
+                <button id="btn-delete-doc" class="btn-danger-sm" title="Delete this document">Delete</button>
+              </div>
+            </div>
+            <div class="detail-meta">
+              <span id="detail-name"  class="meta-filename"></span>
+              <span class="meta-sep">·</span>
+              <span id="detail-size"></span>
+              <span class="meta-sep">·</span>
+              <span id="detail-words"></span>
+              <span class="meta-sep">·</span>
+              <span id="detail-mtime"></span>
+            </div>
+          </div>
+          <pre id="doc-body"></pre>
+        </div>
+      </main>
+
+      <!-- Q&A + Notes panel -->
+      <section id="qa-panel">
+        <div class="qa-tabs">
+          <button class="qa-tab active" data-tab="search">Ask</button>
+          <button class="qa-tab"        data-tab="notes">Notes</button>
+          <span id="qa-doc-label" class="qa-doc-label"></span>
+        </div>
+
+        <!-- Ask (citation Q&A) tab (kb-008) -->
+        <div id="tab-search" class="tab-content active">
+          <form id="qa-search-form" class="qa-search-form">
+            <input id="qa-question" type="text"
+              placeholder="Ask a question across indexed documents…"
+              autocomplete="off" />
+            <button type="submit" id="btn-ask">Ask</button>
+          </form>
+          <div id="qa-answer-area" class="qa-answer-area hidden">
+            <div id="qa-answer-text" class="qa-answer-text"></div>
+            <div id="qa-citations"   class="qa-citations"></div>
+          </div>
+        </div>
+
+        <!-- Notes tab (kb-004) -->
+        <div id="tab-notes" class="tab-content hidden">
+          <div id="notes-list"></div>
+          <form id="notes-form" class="qa-form">
+            <input id="note-question" type="text"
+              placeholder="Question / topic…" autocomplete="off" disabled />
+            <textarea id="note-answer" rows="3"
+              placeholder="Your answer / notes…" disabled></textarea>
+            <button type="submit" id="btn-save-note" disabled>Save Note</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Status bar (kb-007) -->
+      <footer id="status-bar">
+        <span id="status-phase">idle</span>
+        <span class="status-sep">·</span>
+        <span id="status-docs">Documents: 0</span>
+        <span class="status-sep">·</span>
+        <span id="status-chunks">Chunks: 0</span>
+        <span id="status-error" class="status-error hidden"></span>
+      </footer>
+
+    </div><!-- /right-col -->
+  </div><!-- /app -->
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+{
+  "project": "harness-knowledge-base",
+  "last_updated": "2026-05-09-s5",
+  "rules": {
+    "single_active_feature": true,
+    "passing_requires_evidence": true,
+    "do_not_skip_verification": true
+  },
+  "status_legend": {
+    "not_started": "Work has not begun.",
+    "in_progress": "The feature is the current active task.",
+    "blocked": "Work cannot continue until a documented blocker is resolved.",
+    "passing": "Required verification has passed and evidence is recorded."
+  },
+  "features": [
+    {
+      "id": "kb-001",
+      "priority": 1,
+      "area": "documents",
+      "title": "Document import",
+      "user_visible_behavior": "A user can click Import and pick .md or .txt files from disk. The files appear immediately in the document list.",
+      "status": "passing",
+      "verification": [
+        "Launch the app (npm start).",
+        "Click the Import button in the sidebar.",
+        "Select one or more .md or .txt files.",
+        "Verify the file names appear in the left document list.",
+        "Verify clicking a file name opens its content in the viewer."
+      ],
+      "evidence": [
+        "Session 1 (2026-05-09): IPC channel docs:import added to main.js. Electron dialog opens on btn-import click. Selected files are copied into DATA_DIR. Renderer refreshes doc list after import."
+      ],
+      "notes": "Uses Electron dialog.showOpenDialog. Files are copied (not moved) so the originals are untouched."
+    },
+    {
+      "id": "kb-002",
+      "priority": 2,
+      "area": "documents",
+      "title": "Document detail view",
+      "user_visible_behavior": "Clicking a document shows a metadata header (filename, size, word count, import date) above the content.",
+      "status": "passing",
+      "verification": [
+        "Launch the app.",
+        "Import or select a document.",
+        "Verify the main panel shows: filename, file size in KB, word count, and the date the file was last modified.",
+        "Verify the raw content is rendered below the metadata header."
+      ],
+      "evidence": [
+        "Session 1 (2026-05-09): docs:stat IPC channel added. Renderer renders a detail-header div with computed stats before doc-body. Verified manually against welcome.md seeded by main.js."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "kb-003",
+      "priority": 3,
+      "area": "persistence",
+      "title": "Document metadata persistence",
+      "user_visible_behavior": "The app stores a metadata record for every imported document. On restart the list reloads from documents-meta.json. Each record includes: name, importedAt, size, words, title, headings, indexStatus, tags. Deleting a document removes its file, meta entry, chunks, and qa data.",
+      "status": "passing",
+      "verification": [
+        "node scripts/smoke-test.js passes.",
+        "node scripts/test-services.js passes.",
+        "Launch app — documents-meta.json is created in userData on first run.",
+        "Import a file — its record appears in documents-meta.json with importedAt, size, words.",
+        "Kill and reopen the app — document still appears in sidebar (loaded from meta, not fs scan).",
+        "Click Delete on a document — file is removed from documents/, entry removed from documents-meta.json, qa json removed."
+      ],
+      "evidence": [
+        "Session 2 (2026-05-09): readMeta()/writeMeta() helpers in main.js. docs:list reads from documents-meta.json. docs:import calls buildRecord() (runs extractMeta) and appends to meta. docs:delete removes file + chunks + qa + meta entry. ensureDataDirs() backfills meta for any files found on disk without a record (handles welcome.md seed). Scope-control gates in smoke-test.js enforce single_active_feature and passing_requires_evidence rules."
+      ],
+      "notes": "Meta file lives at <userData>/documents-meta.json. welcome.md seed is backfilled into meta on startup. Chunk files are at <userData>/chunks/<name>.json."
+    },
+    {
+      "id": "kb-004",
+      "priority": 4,
+      "area": "qa",
+      "title": "Q&A notes persistence across restarts",
+      "user_visible_behavior": "User-written Q&A note entries saved for a document survive an app restart and are re-displayed when the document is selected.",
+      "status": "passing",
+      "verification": [
+        "Select a document.",
+        "Add a Q&A note entry.",
+        "Quit and reopen the app.",
+        "Select the same document.",
+        "Verify the saved entry is still visible in the Notes section."
+      ],
+      "evidence": [
+        "Session 1 (2026-05-09): qa:load and qa:save IPC channels write <docName>.json files to QA_DIR (<userData>/qa/). Verified with welcome.md."
+      ],
+      "notes": ""
+    },
+    {
+      "id": "kb-005",
+      "priority": 5,
+      "area": "indexing",
+      "title": "Document chunking",
+      "user_visible_behavior": "Clicking Index on a document splits it into ~500-character paragraph-aligned chunks. The chunk count is displayed in the detail header. Chunks are persisted to disk and survive restarts.",
+      "status": "passing",
+      "verification": [
+        "node scripts/test-services.js: chunkText tests pass.",
+        "node scripts/smoke-test.js passes.",
+        "Launch app, select a document, click Index.",
+        "Verify chunk count appears in the detail header.",
+        "Verify <userData>/chunks/<docName>.json exists and is a valid JSON array.",
+        "Verify each chunk has: index, text, charStart, charEnd fields."
+      ],
+      "evidence": [
+        "Session 2 (2026-05-09): chunkText() in src/services/chunker.js — paragraph-aware split, hard-splits lines > maxChars. index:doc IPC handler calls chunkText, writes <userData>/chunks/<name>.json, updates indexStatus and chunkCount in meta. 16 unit tests pass covering: empty input, single para, two paras that merge, two paras that split, lines exceeding maxChars, charStart/charEnd correctness."
+      ],
+      "notes": "Implemented in src/services/chunker.js. Paragraph-aware: splits on double-newlines first, then falls back to single-newlines when a paragraph exceeds maxChars."
+    },
+    {
+      "id": "kb-006",
+      "priority": 6,
+      "area": "indexing",
+      "title": "Metadata extraction",
+      "user_visible_behavior": "On import (or first index), the app extracts: document title (first H1 or filename), list of headings, and first paragraph. These are stored in documents-meta.json and shown in the detail header (title replaces raw filename as the prominent label).",
+      "status": "passing",
+      "verification": [
+        "node scripts/test-services.js: extractMeta tests pass.",
+        "node scripts/smoke-test.js passes.",
+        "Import a .md file with a # Title heading.",
+        "Verify documents-meta.json record has title set to the heading text (not the filename).",
+        "Verify the detail header shows the extracted title prominently.",
+        "Import a .txt file without any # headings.",
+        "Verify title falls back to filename without extension."
+      ],
+      "evidence": [
+        "Session 2 (2026-05-09): extractMeta() in src/services/extractor.js — extracts title (first # H1 or filename sans extension), headings array, and firstPara. Called in buildRecord() on every import and in index:doc handler on every index. Renderer detail-header shows doc.title (extracted) as the prominent label; raw filename shown in secondary meta row. 12 unit tests pass covering: H1 title, H2-only fallback, txt fallback, multiple H1s, firstPara extraction."
+      ],
+      "notes": "Implemented in src/services/extractor.js. Extraction runs automatically on import and is re-run during indexing."
+    },
+    {
+      "id": "kb-007",
+      "priority": 7,
+      "area": "indexing",
+      "title": "Indexing progress display",
+      "user_visible_behavior": "A status bar at the bottom of the window shows: index status (idle / indexing / ready), count of indexed documents, and total chunk count. While a document is being indexed, the status shows 'Indexing…'.",
+      "status": "passing",
+      "verification": [
+        "node scripts/smoke-test.js passes.",
+        "Launch the app — status bar shows 'idle | Documents: N | Chunks: 0' (or ready if docs already indexed).",
+        "Click Index on a document — status briefly shows 'indexing'.",
+        "After indexing completes — status updates to show incremented indexed count and chunk count.",
+        "Restart the app — counts persist (loaded from documents-meta.json)."
+      ],
+      "evidence": [
+        "Session 2 (2026-05-09): index:status IPC handler in main.js returns {phase, indexed, total, totalChunks} computed from documents-meta.json. Status bar footer in index.html with #status-phase, #status-docs, #status-chunks. refreshStatusBar() called on init, after import, after index, after delete. Sidebar list items get .is-indexed CSS class (green dot) for indexed docs. During indexing, detailBadge shows 'indexing…' and statusPhase shows 'indexing'."
+      ],
+      "notes": "IPC channel index:status returns {phase, indexed, total, totalChunks}. Status bar is a fixed footer in the renderer."
+    },
+    {
+      "id": "kb-008",
+      "priority": 8,
+      "area": "qa",
+      "title": "Citation-based Q&A",
+      "user_visible_behavior": "The Q&A panel has a question input. Submitting a question returns a generated answer drawn from indexed chunks, with up to 3 citation cards showing the source document name, chunk index, and a text excerpt. Questions with no relevant chunks show an explicit 'no match' message.",
+      "status": "passing",
+      "verification": [
+        "node scripts/test-services.js: qa-engine query() tests pass.",
+        "node scripts/smoke-test.js passes.",
+        "Index at least one document.",
+        "Type a question containing a word that appears in the indexed content.",
+        "Verify an answer is displayed with at least one citation card.",
+        "Verify each citation card shows: document name, chunk index, and a text excerpt.",
+        "Type a question with no matching words — verify 'No relevant content found' message."
+      ],
+      "evidence": [
+        "Session 2 (2026-05-09): query() in src/services/qa-engine.js — stop-word-filtered tokenization, normalized keyword overlap scoring per chunk, top-3 non-zero citations, explicit no-match and no-index messages. qa:query IPC handler loads all chunk files and delegates to query(). Renderer 'Ask' tab: question input → qa:query → renderAnswer() renders answer text + citation cards (docName, chunkIndex, score, excerpt). 11 unit tests pass covering: empty chunks, matching query, zero-score query, max-3 cap."
+      ],
+      "notes": "Implemented in src/services/qa-engine.js. Keyword scoring: overlap of tokenized question terms against chunk tokens, normalized by question token count. Top-3 non-zero-scoring chunks become citations."
+    },
+    {
+      "id": "kb-009",
+      "priority": 9,
+      "area": "observability",
+      "title": "Runtime observability",
+      "user_visible_behavior": "Startup, import, index, and delete operations are logged as structured JSON lines to <userData>/logs/app-YYYY-MM-DD.log. IPC handler errors are caught, logged with stack traces, and surfaced as a timed error state in the renderer status bar (red ERROR badge, message, auto-clears after 5 s).",
+      "status": "passing",
+      "verification": [
+        "node scripts/smoke-test.js passes (src/logger.js present, syntax clean, layer check clean).",
+        "node scripts/test-services.js: logger tests pass.",
+        "Launch the app — log file is created at <userData>/logs/app-YYYY-MM-DD.log.",
+        "Verify log file contains a startup entry with {level:'info', event:'startup', ...}.",
+        "Import a file — log file contains an import entry with {event:'docs:import', name, size}.",
+        "Index a document — log file contains {event:'index:doc', name, chunks, durationMs}.",
+        "Trigger an error (import a non-existent path via IPC directly) — log file contains {level:'error', ...} with stack field.",
+        "Status bar shows red ERROR badge with message text when an IPC call throws."
+      ],
+      "evidence": [
+        "Session 3 (2026-05-09): src/logger.js — singleton Logger class, no Electron dep. JSON-line output to stdout + <userData>/logs/app-YYYY-MM-DD.log. Levels: debug/info/warn/error with minLevel filter. error() serialises Error.message and Error.stack; removes raw err key. main.js: every IPC handler wrapped in handle() which logs ipc:enter/ipc:ok/ipc:error with timing; startup/shutdown events logged with version, platform, userData. renderer/renderer.js: safely(label, fn) wraps all kb.* calls; showError(msg, ms) sets status bar .has-error class, populates #status-error span, auto-clears after durationMs. 16 logger unit tests pass."
+      ],
+      "notes": "Logger is in src/logger.js — no Electron dependency. Initialized by main.js after initPaths(). Services do NOT import the logger; only main.js logs. Renderer uses showError(msg) to surface errors in the status bar."
+    },
+    {
+      "id": "kb-010",
+      "priority": 10,
+      "area": "architecture",
+      "title": "Architecture constraint enforcement",
+      "user_visible_behavior": "Running npm test (smoke-test) fails with a clear violation message if any file imports from a forbidden layer. Rules: renderer/*.js must not contain require(); preload.js may only require electron; src/services/*.js must not require electron or renderer paths; main.js must not require renderer paths.",
+      "status": "passing",
+      "verification": [
+        "node scripts/smoke-test.js passes with no violations on clean codebase.",
+        "node scripts/test-services.js: check-layers tests pass (synthetic violation cases).",
+        "Temporarily add require('fs') to renderer/renderer.js — smoke-test fails naming the file and rule.",
+        "Revert — smoke-test passes again.",
+        "Temporarily add require('electron') to src/services/chunker.js — smoke-test fails.",
+        "Revert — smoke-test passes again."
+      ],
+      "evidence": [
+        "Session 3 (2026-05-09): scripts/check-layers.js — exports checkLayers(files) (synthetic, for tests) and checkLayersFromDisk(rootDir) (real files). Four rules: renderer:no-require, preload:electron-only, services:no-electron + services:no-renderer, main:no-renderer-import. findRequireCalls() parses require() call sites and skips // line-comments. Integrated into smoke-test.js as '── Architecture layer constraints ──' section. 23 unit tests: findRequireCalls edge cases, one clean + one violating case per layer, real-project scan confirms zero violations. All 86 tests pass."
+      ],
+      "notes": "Implemented in scripts/check-layers.js. Exported as a function so test-services.js can call it with synthetic content without touching the real files."
+    },
+    {
+      "id": "kb-011",
+      "priority": 11,
+      "area": "documents",
+      "title": "Document filtering",
+      "user_visible_behavior": "A filter input appears in the sidebar below the header. As the user types, the list shows only documents whose title or name contains the query (case-insensitive). A count shows matched vs total (e.g. '3 of 7'). A × clear button appears when the input is non-empty. Pressing Escape clears the filter. No new IPC channels needed — filter is entirely in the renderer.",
+      "status": "passing",
+      "verification": [
+        "node scripts/smoke-test.js passes (architecture layer check must pass — no require() in renderer).",
+        "Typing partial text in the filter input hides non-matching documents immediately.",
+        "Filter matches on both extracted title and raw filename.",
+        "Match count reflects the filtered count and total correctly.",
+        "Typing a query with regex-special characters (e.g. '.', '*', '(') does not throw.",
+        "Clicking × (or pressing Escape) clears the input and restores all documents.",
+        "The active document stays highlighted if it is still visible after filtering.",
+        "Importing a new document while a filter is active: the new doc appears if it matches, is hidden if it does not.",
+        "When no documents match, a 'No matching documents' message is shown (not an empty list)."
+      ],
+      "evidence": [
+        "Session 5 (2026-05-09): Role-separation experiment — three trials on the same feature (document filtering). Trial 1 (Generator only): implemented filter-row HTML + applyFilter() + loadDocList() refactor; all 6 edge cases handled; smoke test passed. Trial 2 (Generator + Evaluator): Generator produced clean implementation; Evaluator found zero kb-011 issues (noted a pre-existing deleteNote() rollback bug, out of scope). Trial 3 (Planner + Generator + Evaluator): Planner produced a detailed step-by-step plan with exact pseudocode; Generator followed plan exactly; Evaluator found zero issues — all 8 verification criteria passed. Final implementation from Trial 3. Filter state: allDocs (master IPC copy) + filterQuery (lowercase string). applyFilter() is a standalone function; loadDocList() populates allDocs then delegates to applyFilter(). No new IPC channels. Architecture layer check: 0 violations. All 86 unit tests pass."
+      ],
+      "notes": "Implemented via role-separation experiment: three trials (Generator, Generator+Evaluator, Planner+Generator+Evaluator). Final implementation from Trial 3. Key finding: all three trials produced correct, passing implementations — the feature spec was precise enough that Generator alone sufficed; Evaluator added independent verification confidence; Planner produced the most explicit plan but yielded the same result quality."
+    }
+  ]
+}

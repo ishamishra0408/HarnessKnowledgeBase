@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node /Users/ishamishra/Desktop/HarnessEngineeringProject/scripts/smoke-test.js)"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "harness-knowledge-base",
+  "version": "0.1.0",
+  "description": "Local knowledge-base with document list and Q&A panel",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "test": "node scripts/smoke-test.js"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}
